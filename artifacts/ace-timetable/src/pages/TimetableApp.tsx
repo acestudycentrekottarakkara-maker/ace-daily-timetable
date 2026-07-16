@@ -98,8 +98,15 @@ export default function TimetableApp() {
     <div className="min-h-[100dvh] w-full bg-background flex flex-col items-center">
       {/* Header */}
       <header className="w-full bg-primary text-primary-foreground py-6 px-4 flex flex-col items-center justify-center sticky top-0 z-10 shadow-sm border-b border-red-800">
-        <div className="bg-white rounded-xl px-4 py-2 mb-3 shadow-sm flex items-center justify-center">
-          <img src={aceLogo} alt="ACE Study Centre" className="h-20 w-auto object-contain" />
+        <div className="rounded-xl overflow-hidden mb-3 shadow-sm">
+          {/* Crop out original bottom bar */}
+          <div className="overflow-hidden bg-white flex justify-center" style={{ height: '66px' }}>
+            <img src={aceLogo} alt="ACE Study Centre" className="w-auto object-contain object-top" style={{ height: '80px' }} />
+          </div>
+          {/* Replacement locations bar */}
+          <div className="bg-[#B71C1C] text-white text-center font-bold tracking-wide px-3 py-1" style={{ fontSize: '9px', letterSpacing: '0.06em' }}>
+            ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
+          </div>
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-center uppercase">
           ACE Study Centre
@@ -239,8 +246,15 @@ export default function TimetableApp() {
             {/* Preview Header */}
             <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="bg-white rounded-lg px-2 py-1 flex items-center justify-center">
-                  <img src={aceLogo} alt="ACE Study Centre" className="h-10 w-auto object-contain" />
+                <div className="rounded-lg overflow-hidden">
+                  {/* Crop out original bottom bar */}
+                  <div className="overflow-hidden bg-white flex justify-center" style={{ height: '33px' }}>
+                    <img src={aceLogo} alt="ACE Study Centre" className="w-auto object-contain object-top" style={{ height: '40px' }} />
+                  </div>
+                  {/* Replacement locations bar */}
+                  <div className="bg-[#B71C1C] text-white text-center font-bold px-2 py-0.5" style={{ fontSize: '5px', letterSpacing: '0.04em' }}>
+                    ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
+                  </div>
                 </div>
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold tracking-tight uppercase leading-none">
