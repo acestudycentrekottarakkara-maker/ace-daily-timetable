@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import { Trash2, Plus, Download, BookOpen } from 'lucide-react';
+import { Trash2, Plus, Download } from 'lucide-react';
+import aceLogo from '@assets/0_131489_1784188542472.jpg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
 
@@ -97,8 +98,8 @@ export default function TimetableApp() {
     <div className="min-h-[100dvh] w-full bg-background flex flex-col items-center">
       {/* Header */}
       <header className="w-full bg-primary text-primary-foreground py-6 px-4 flex flex-col items-center justify-center sticky top-0 z-10 shadow-sm border-b border-red-800">
-        <div className="w-20 h-20 bg-white rounded-full flex items-center justify-center mb-3 shadow-sm text-primary border-4 border-red-600">
-          <BookOpen className="w-10 h-10" />
+        <div className="bg-white rounded-xl px-4 py-2 mb-3 shadow-sm flex items-center justify-center">
+          <img src={aceLogo} alt="ACE Study Centre" className="h-20 w-auto object-contain" />
         </div>
         <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight text-center uppercase">
           ACE Study Centre
@@ -238,8 +239,8 @@ export default function TimetableApp() {
             {/* Preview Header */}
             <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between">
               <div className="flex items-center gap-4">
-                <div className="w-12 h-12 bg-white rounded-full flex items-center justify-center text-primary font-bold text-xs border-[3px] border-primary-foreground/20">
-                  <BookOpen className="w-6 h-6" />
+                <div className="bg-white rounded-lg px-2 py-1 flex items-center justify-center">
+                  <img src={aceLogo} alt="ACE Study Centre" className="h-10 w-auto object-contain" />
                 </div>
                 <div>
                   <h2 className="text-lg sm:text-xl font-extrabold tracking-tight uppercase leading-none">
