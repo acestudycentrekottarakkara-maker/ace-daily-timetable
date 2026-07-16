@@ -1,6 +1,8 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
 import { format } from 'date-fns';
-import { Trash2, Plus, Download, Settings2, X, Check } from 'lucide-react';
+import {
+  Trash2, Plus, Download, Pencil, X, Check, ChevronsUpDown,
+} from 'lucide-react';
 import aceLogo from '@assets/0_131489_1784188542472.jpg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
@@ -16,6 +18,20 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from '@/components/ui/popover';
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+  CommandSeparator,
+} from '@/components/ui/command';
+import {
   Dialog,
   DialogContent,
   DialogHeader,
@@ -23,6 +39,7 @@ import {
   DialogFooter,
 } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
+import { cn } from '@/lib/utils';
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -43,6 +60,7 @@ const DEFAULT_SUBJECTS = [
   'Zoology',
   'Computer Science',
   'English',
+  'Malayalam',
 ];
 
 const DEFAULT_FACULTY: string[] = ['Mr. Sharma', 'Ms. Gupta', 'Mr. Rao'];
@@ -51,9 +69,7 @@ const DAYS_OF_WEEK = [
   'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday',
 ];
 
-const ADD_NEW_SENTINEL = '__add_new__';
-
-// ─── Hook: persisted list ─────────────────────────────────────────────────────
+// ─── Hook: persisted list with full CRUD ──────────────────────────────────────
 
 function useLocalStorageList(key: string, defaults: string[]) {
   const [items, setItems] = useState<string[]>(() => {
@@ -63,9 +79,7 @@ function useLocalStorageList(key: string, defaults: string[]) {
         const parsed = JSON.parse(stored) as string[];
         if (Array.isArray(parsed) && parsed.length > 0) return parsed;
       }
-    } catch {
-      // ignore
-    }
+    } catch { /* ignore */ }
     return defaults;
   });
 
@@ -76,37 +90,139 @@ function useLocalStorageList(key: string, defaults: string[]) {
   const addItem = useCallback((raw: string): boolean => {
     const trimmed = raw.trim();
     if (!trimmed) return false;
-    let added = false;
-    setItems(prev => {
-      if (prev.some(i => i.toLowerCase() === trimmed.toLowerCase())) return prev;
-      added = true;
-      return [...prev, trimmed];
-    });
-    // `added` is set synchronously inside setState callback — close enough for our toast
+    const exists = items.some(i => i.toLowerCase() === trimmed.toLowerCase());
+    if (exists) return false;
+    setItems(prev => [...prev, trimmed]);
     return true;
-  }, []);
+  }, [items]);
+
+  const editItem = useCallback((oldVal: string, newVal: string): boolean => {
+    const trimmed = newVal.trim();
+    if (!trimmed) return false;
+    const conflict = items.some(
+      i => i.toLowerCase() === trimmed.toLowerCase() && i !== oldVal,
+    );
+    if (conflict) return false;
+    setItems(prev => prev.map(i => (i === oldVal ? trimmed : i)));
+    return true;
+  }, [items]);
 
   const removeItem = useCallback((item: string) => {
     setItems(prev => prev.filter(i => i !== item));
   }, []);
 
-  return { items, addItem, removeItem };
+  return { items, addItem, editItem, removeItem };
 }
 
-// ─── Component: Add-item dialog ───────────────────────────────────────────────
+// ─── Component: Searchable combobox ──────────────────────────────────────────
 
-interface AddItemDialogProps {
+interface SearchableComboboxProps {
+  value: string;
+  onChange: (value: string) => void;
+  items: string[];
+  placeholder?: string;
+  onAddNew?: () => void;
+  addNewLabel?: string;
+  className?: string;
+}
+
+function SearchableCombobox({
+  value,
+  onChange,
+  items,
+  placeholder = 'Select…',
+  onAddNew,
+  addNewLabel = 'Add new…',
+  className,
+}: SearchableComboboxProps) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <Popover open={open} onOpenChange={setOpen}>
+      <PopoverTrigger asChild>
+        <Button
+          variant="outline"
+          role="combobox"
+          aria-expanded={open}
+          className={cn(
+            'w-full justify-between bg-white border-muted-foreground/20 font-normal h-10 px-3',
+            !value && 'text-muted-foreground',
+            className,
+          )}
+        >
+          <span className="truncate text-sm">{value || placeholder}</span>
+          <ChevronsUpDown className="ml-2 h-3.5 w-3.5 shrink-0 opacity-50" />
+        </Button>
+      </PopoverTrigger>
+      <PopoverContent
+        className="p-0"
+        style={{ width: 'var(--radix-popover-trigger-width)' }}
+        align="start"
+      >
+        <Command>
+          <CommandInput placeholder="Search…" className="h-9" />
+          <CommandList>
+            <CommandEmpty className="py-4 text-sm text-center text-muted-foreground">
+              No results found.
+            </CommandEmpty>
+            <CommandGroup>
+              {items.map(item => (
+                <CommandItem
+                  key={item}
+                  value={item}
+                  onSelect={() => {
+                    onChange(item);
+                    setOpen(false);
+                  }}
+                  className="cursor-pointer"
+                >
+                  <Check
+                    className={cn(
+                      'mr-2 h-4 w-4 shrink-0',
+                      value === item ? 'opacity-100 text-primary' : 'opacity-0',
+                    )}
+                  />
+                  {item}
+                </CommandItem>
+              ))}
+            </CommandGroup>
+            {onAddNew && (
+              <>
+                <CommandSeparator />
+                <CommandGroup>
+                  <CommandItem
+                    onSelect={() => {
+                      setOpen(false);
+                      onAddNew();
+                    }}
+                    className="cursor-pointer text-primary font-semibold"
+                  >
+                    <Plus className="mr-2 h-4 w-4" />
+                    {addNewLabel}
+                  </CommandItem>
+                </CommandGroup>
+              </>
+            )}
+          </CommandList>
+        </Command>
+      </PopoverContent>
+    </Popover>
+  );
+}
+
+// ─── Component: Quick-add dialog ──────────────────────────────────────────────
+
+interface QuickAddDialogProps {
   open: boolean;
   label: string;
   onClose: () => void;
   onConfirm: (value: string) => void;
 }
 
-function AddItemDialog({ open, label, onClose, onConfirm }: AddItemDialogProps) {
+function QuickAddDialog({ open, label, onClose, onConfirm }: QuickAddDialogProps) {
   const [value, setValue] = useState('');
   const inputRef = useRef<HTMLInputElement>(null);
 
-  // Reset on open
   useEffect(() => {
     if (open) {
       setValue('');
@@ -132,12 +248,13 @@ function AddItemDialog({ open, label, onClose, onConfirm }: AddItemDialogProps) 
           placeholder={`Enter ${label.toLowerCase()} name`}
           value={value}
           onChange={e => setValue(e.target.value)}
-          onKeyDown={e => e.key === 'Enter' && handleConfirm()}
+          onKeyDown={e => {
+            if (e.key === 'Enter') handleConfirm();
+            if (e.key === 'Escape') onClose();
+          }}
         />
         <DialogFooter className="gap-2 sm:gap-0">
-          <Button variant="outline" onClick={onClose}>
-            Cancel
-          </Button>
+          <Button variant="outline" onClick={onClose}>Cancel</Button>
           <Button
             onClick={handleConfirm}
             disabled={!value.trim()}
@@ -152,128 +269,225 @@ function AddItemDialog({ open, label, onClose, onConfirm }: AddItemDialogProps) 
   );
 }
 
-// ─── Component: Manage-lists dialog ──────────────────────────────────────────
+// ─── Component: Manage section (subjects or faculty) ──────────────────────────
 
-interface ManageListsDialogProps {
-  open: boolean;
-  onClose: () => void;
-  subjects: string[];
-  removeSubject: (s: string) => void;
-  faculty: string[];
-  removeFaculty: (f: string) => void;
-  onAddSubject: () => void;
-  onAddFaculty: () => void;
+interface ManageSectionProps {
+  title: string;
+  items: string[];
+  onAdd: (value: string) => boolean;
+  onEdit: (oldVal: string, newVal: string) => boolean;
+  onDelete: (item: string) => void;
+  addLabel?: string;
 }
 
-function ManageListsDialog({
-  open, onClose,
-  subjects, removeSubject,
-  faculty, removeFaculty,
-  onAddSubject, onAddFaculty,
-}: ManageListsDialogProps) {
+function ManageSection({
+  title, items, onAdd, onEdit, onDelete, addLabel = 'Add',
+}: ManageSectionProps) {
+  const { toast } = useToast();
+  const [editingItem, setEditingItem] = useState<string | null>(null);
+  const [editValue, setEditValue] = useState('');
+  const [addMode, setAddMode] = useState(false);
+  const [addValue, setAddValue] = useState('');
+  const editInputRef = useRef<HTMLInputElement>(null);
+  const addInputRef = useRef<HTMLInputElement>(null);
+
+  const startEdit = (item: string) => {
+    setEditingItem(item);
+    setEditValue(item);
+    setAddMode(false);
+    setTimeout(() => editInputRef.current?.focus(), 50);
+  };
+
+  const cancelEdit = () => { setEditingItem(null); setEditValue(''); };
+
+  const saveEdit = () => {
+    if (!editingItem) return;
+    const trimmed = editValue.trim();
+    if (!trimmed) return;
+    if (trimmed === editingItem) { cancelEdit(); return; }
+    const ok = onEdit(editingItem, trimmed);
+    if (!ok) {
+      toast({ title: `"${trimmed}" already exists`, variant: 'destructive' });
+      return;
+    }
+    setEditingItem(null);
+    setEditValue('');
+    toast({ title: `Updated to "${trimmed}"` });
+  };
+
+  const startAdd = () => {
+    setAddMode(true);
+    setAddValue('');
+    setEditingItem(null);
+    setTimeout(() => addInputRef.current?.focus(), 50);
+  };
+
+  const cancelAdd = () => { setAddMode(false); setAddValue(''); };
+
+  const saveAdd = () => {
+    const trimmed = addValue.trim();
+    if (!trimmed) return;
+    const ok = onAdd(trimmed);
+    if (!ok) {
+      toast({ title: `"${trimmed}" already exists`, variant: 'destructive' });
+      return;
+    }
+    setAddMode(false);
+    setAddValue('');
+    toast({ title: `"${trimmed}" added` });
+  };
+
   return (
-    <Dialog open={open} onOpenChange={o => !o && onClose()}>
-      <DialogContent className="max-w-sm max-h-[80vh] overflow-y-auto">
-        <DialogHeader>
-          <DialogTitle>Manage Lists</DialogTitle>
-        </DialogHeader>
-
-        {/* Subjects */}
-        <div className="flex flex-col gap-2">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">
-              Subjects
-            </h3>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs text-primary border-primary/40 hover:bg-primary/5"
-              onClick={onAddSubject}
-            >
-              <Plus className="w-3 h-3 mr-1" />
-              Add
-            </Button>
-          </div>
-          <div className="rounded-lg border border-border overflow-hidden">
-            {subjects.length === 0 && (
-              <p className="text-sm text-muted-foreground p-3 text-center">No subjects yet</p>
-            )}
-            {subjects.map((s, i) => (
-              <div
-                key={s}
-                className={`flex items-center justify-between px-3 py-2 text-sm ${
-                  i % 2 === 0 ? 'bg-white' : 'bg-muted/30'
-                }`}
-              >
-                <span>{s}</span>
-                <button
-                  onClick={() => removeSubject(s)}
-                  className="text-muted-foreground hover:text-destructive transition-colors ml-2 flex-shrink-0"
-                  title="Remove"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        {/* Faculty */}
-        <div className="flex flex-col gap-2 mt-2">
-          <div className="flex items-center justify-between">
-            <h3 className="font-bold text-sm uppercase tracking-wide text-muted-foreground">
-              Faculty
-            </h3>
-            <Button
-              size="sm"
-              variant="outline"
-              className="h-7 text-xs text-primary border-primary/40 hover:bg-primary/5"
-              onClick={onAddFaculty}
-            >
-              <Plus className="w-3 h-3 mr-1" />
-              Add
-            </Button>
-          </div>
-          <div className="rounded-lg border border-border overflow-hidden">
-            {faculty.length === 0 && (
-              <p className="text-sm text-muted-foreground p-3 text-center">No faculty yet</p>
-            )}
-            {faculty.map((f, i) => (
-              <div
-                key={f}
-                className={`flex items-center justify-between px-3 py-2 text-sm ${
-                  i % 2 === 0 ? 'bg-white' : 'bg-muted/30'
-                }`}
-              >
-                <span>{f}</span>
-                <button
-                  onClick={() => removeFaculty(f)}
-                  className="text-muted-foreground hover:text-destructive transition-colors ml-2 flex-shrink-0"
-                  title="Remove"
-                >
-                  <X className="w-3.5 h-3.5" />
-                </button>
-              </div>
-            ))}
-          </div>
-        </div>
-
-        <DialogFooter>
-          <Button onClick={onClose} className="bg-primary text-primary-foreground hover:bg-primary/90 w-full">
-            Done
+    <Card className="shadow-sm border-t-4 border-t-primary">
+      <CardHeader className="pb-3">
+        <div className="flex items-center justify-between">
+          <CardTitle className="text-lg font-bold">{title}</CardTitle>
+          <Button
+            size="sm"
+            onClick={startAdd}
+            className="h-8 text-xs bg-primary text-primary-foreground hover:bg-primary/90 gap-1"
+          >
+            <Plus className="w-3.5 h-3.5" />
+            {addLabel}
           </Button>
-        </DialogFooter>
-      </DialogContent>
-    </Dialog>
+        </div>
+      </CardHeader>
+      <CardContent className="pt-0 space-y-3">
+        {/* Add-new row */}
+        <AnimatePresence>
+          {addMode && (
+            <motion.div
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.18 }}
+            >
+              <div className="flex gap-2 p-3 bg-primary/5 border border-primary/20 rounded-xl">
+                <Input
+                  ref={addInputRef}
+                  value={addValue}
+                  onChange={e => setAddValue(e.target.value)}
+                  onKeyDown={e => {
+                    if (e.key === 'Enter') saveAdd();
+                    if (e.key === 'Escape') cancelAdd();
+                  }}
+                  placeholder={`Enter ${title.toLowerCase()} name…`}
+                  className="bg-white flex-1"
+                />
+                <Button
+                  size="icon"
+                  onClick={saveAdd}
+                  disabled={!addValue.trim()}
+                  className="h-10 w-10 shrink-0 bg-primary text-white hover:bg-primary/90"
+                  title="Save"
+                >
+                  <Check className="w-4 h-4" />
+                </Button>
+                <Button
+                  size="icon"
+                  variant="outline"
+                  onClick={cancelAdd}
+                  className="h-10 w-10 shrink-0"
+                  title="Cancel"
+                >
+                  <X className="w-4 h-4" />
+                </Button>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Item list */}
+        {items.length === 0 && !addMode ? (
+          <p className="text-sm text-muted-foreground text-center py-6">
+            No {title.toLowerCase()} yet. Click "{addLabel}" to add one.
+          </p>
+        ) : (
+          <div className="rounded-xl border border-border overflow-hidden">
+            <AnimatePresence initial={false}>
+              {items.map((item, index) => (
+                <motion.div
+                  key={item}
+                  initial={{ opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={{ opacity: 0, height: 0 }}
+                  transition={{ duration: 0.15 }}
+                >
+                  {editingItem === item ? (
+                    /* ── Edit mode ── */
+                    <div
+                      className={cn(
+                        'flex items-center gap-2 px-3 py-2 border-b border-border last:border-b-0 bg-primary/5',
+                      )}
+                    >
+                      <Input
+                        ref={editInputRef}
+                        value={editValue}
+                        onChange={e => setEditValue(e.target.value)}
+                        onKeyDown={e => {
+                          if (e.key === 'Enter') saveEdit();
+                          if (e.key === 'Escape') cancelEdit();
+                        }}
+                        className="bg-white flex-1 h-8 text-sm"
+                      />
+                      <button
+                        onClick={saveEdit}
+                        className="text-primary hover:text-primary/70 transition-colors p-1 rounded"
+                        title="Save"
+                      >
+                        <Check className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={cancelEdit}
+                        className="text-muted-foreground hover:text-foreground transition-colors p-1 rounded"
+                        title="Cancel"
+                      >
+                        <X className="w-4 h-4" />
+                      </button>
+                    </div>
+                  ) : (
+                    /* ── Display mode ── */
+                    <div
+                      className={cn(
+                        'flex items-center justify-between px-4 py-3 border-b border-border last:border-b-0 group',
+                        index % 2 === 0 ? 'bg-white' : 'bg-muted/25',
+                      )}
+                    >
+                      <span className="text-sm font-medium text-foreground">{item}</span>
+                      <div className="flex items-center gap-0.5 opacity-60 group-hover:opacity-100 transition-opacity">
+                        <button
+                          onClick={() => startEdit(item)}
+                          className="p-1.5 rounded-md text-muted-foreground hover:text-primary hover:bg-primary/10 transition-colors"
+                          title="Edit"
+                        >
+                          <Pencil className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => onDelete(item)}
+                          className="p-1.5 rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                          title="Delete"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </motion.div>
+              ))}
+            </AnimatePresence>
+          </div>
+        )}
+      </CardContent>
+    </Card>
   );
 }
 
 // ─── Main component ───────────────────────────────────────────────────────────
 
 const DEFAULT_ROWS: TimetableRow[] = [
-  { id: uuidv4(), time: '9:00 AM – 10:00 AM',  subject: 'Mathematics',     faculty: 'Mr. Sharma' },
-  { id: uuidv4(), time: '10:00 AM – 11:00 AM', subject: 'Physics',         faculty: 'Ms. Gupta'  },
-  { id: uuidv4(), time: '11:15 AM – 12:15 PM', subject: 'Chemistry',       faculty: 'Mr. Rao'    },
+  { id: uuidv4(), time: '9:00 AM – 10:00 AM',  subject: 'Mathematics', faculty: 'Mr. Sharma' },
+  { id: uuidv4(), time: '10:00 AM – 11:00 AM', subject: 'Physics',     faculty: 'Ms. Gupta'  },
+  { id: uuidv4(), time: '11:15 AM – 12:15 PM', subject: 'Chemistry',   faculty: 'Mr. Rao'    },
 ];
 
 export default function TimetableApp() {
@@ -281,28 +495,30 @@ export default function TimetableApp() {
   const today = new Date();
   const todayDayName = format(today, 'EEEE');
 
-  // Persisted lists
-  const { items: subjects, addItem: addSubject, removeItem: removeSubject } =
-    useLocalStorageList('ace_subjects', DEFAULT_SUBJECTS);
-  const { items: faculty, addItem: addFaculty, removeItem: removeFaculty } =
-    useLocalStorageList('ace_faculty', DEFAULT_FACULTY);
+  // ── Persisted lists ────────────────────────────────────────────────────────
+  const {
+    items: subjects, addItem: addSubject, editItem: editSubject, removeItem: removeSubjectRaw,
+  } = useLocalStorageList('ace_subjects', DEFAULT_SUBJECTS);
 
-  // Timetable state
+  const {
+    items: faculty, addItem: addFaculty, editItem: editFaculty, removeItem: removeFacultyRaw,
+  } = useLocalStorageList('ace_faculty', DEFAULT_FACULTY);
+
+  // ── Timetable state ────────────────────────────────────────────────────────
   const [selectedDay, setSelectedDay] = useState(
-    DAYS_OF_WEEK.includes(todayDayName) ? todayDayName : 'Monday'
+    DAYS_OF_WEEK.includes(todayDayName) ? todayDayName : 'Monday',
   );
   const [selectedDate, setSelectedDate] = useState(format(today, 'yyyy-MM-dd'));
   const [rows, setRows] = useState<TimetableRow[]>(DEFAULT_ROWS);
 
-  // Dialog state
-  const [addSubjectDialog, setAddSubjectDialog] = useState<{ open: boolean; targetRowId: string | null }>({ open: false, targetRowId: null });
-  const [addFacultyDialog, setAddFacultyDialog] = useState<{ open: boolean; targetRowId: string | null }>({ open: false, targetRowId: null });
-  const [manageOpen, setManageOpen] = useState(false);
-  // For manage dialog → quick-open add dialogs
-  const [manageAddSubject, setManageAddSubject] = useState(false);
-  const [manageAddFaculty, setManageAddFaculty] = useState(false);
+  // ── Quick-add dialog (triggered from combobox "Add new…") ─────────────────
+  const [quickAdd, setQuickAdd] = useState<{
+    open: boolean;
+    type: 'subject' | 'faculty';
+    rowId: string;
+  } | null>(null);
 
-  // Row ops
+  // ── Row operations ─────────────────────────────────────────────────────────
   const addRow = () =>
     setRows(prev => [...prev, { id: uuidv4(), time: '', subject: '', faculty: '' }]);
 
@@ -312,77 +528,58 @@ export default function TimetableApp() {
   const removeRow = (id: string) =>
     setRows(prev => prev.filter(r => r.id !== id));
 
-  // Subject select handler
-  const handleSubjectChange = (rowId: string, value: string) => {
-    if (value === ADD_NEW_SENTINEL) {
-      setAddSubjectDialog({ open: true, targetRowId: rowId });
-    } else {
-      updateRow(rowId, 'subject', value);
-    }
+  // ── Subject management (with row sync on rename/delete) ────────────────────
+  const handleEditSubject = (oldVal: string, newVal: string): boolean => {
+    const ok = editSubject(oldVal, newVal);
+    if (ok) setRows(prev => prev.map(r => r.subject === oldVal ? { ...r, subject: newVal } : r));
+    return ok;
   };
 
-  // Faculty select handler
-  const handleFacultyChange = (rowId: string, value: string) => {
-    if (value === ADD_NEW_SENTINEL) {
-      setAddFacultyDialog({ open: true, targetRowId: rowId });
-    } else {
-      updateRow(rowId, 'faculty', value);
-    }
+  const handleDeleteSubject = (val: string) => {
+    removeSubjectRaw(val);
+    setRows(prev => prev.map(r => r.subject === val ? { ...r, subject: '' } : r));
+    toast({ title: `"${val}" removed from subjects` });
   };
 
-  // Confirm add subject (from row dropdown)
-  const confirmAddSubject = (value: string) => {
-    const already = subjects.some(s => s.toLowerCase() === value.toLowerCase());
-    if (already) {
-      toast({ title: 'Subject already exists', variant: 'destructive' });
-    } else {
-      addSubject(value);
-      toast({ title: `"${value}" added to subjects` });
-    }
-    if (addSubjectDialog.targetRowId) {
-      updateRow(addSubjectDialog.targetRowId, 'subject', value.trim());
-    }
-    setAddSubjectDialog({ open: false, targetRowId: null });
+  // ── Faculty management (with row sync on rename/delete) ────────────────────
+  const handleEditFaculty = (oldVal: string, newVal: string): boolean => {
+    const ok = editFaculty(oldVal, newVal);
+    if (ok) setRows(prev => prev.map(r => r.faculty === oldVal ? { ...r, faculty: newVal } : r));
+    return ok;
   };
 
-  // Confirm add faculty (from row dropdown)
-  const confirmAddFaculty = (value: string) => {
-    const already = faculty.some(f => f.toLowerCase() === value.toLowerCase());
-    if (already) {
-      toast({ title: 'Faculty already exists', variant: 'destructive' });
-    } else {
-      addFaculty(value);
-      toast({ title: `"${value}" added to faculty` });
-    }
-    if (addFacultyDialog.targetRowId) {
-      updateRow(addFacultyDialog.targetRowId, 'faculty', value.trim());
-    }
-    setAddFacultyDialog({ open: false, targetRowId: null });
+  const handleDeleteFaculty = (val: string) => {
+    removeFacultyRaw(val);
+    setRows(prev => prev.map(r => r.faculty === val ? { ...r, faculty: '' } : r));
+    toast({ title: `"${val}" removed from faculty` });
   };
 
-  // Confirm add from manage dialog
-  const confirmManageAddSubject = (value: string) => {
-    const already = subjects.some(s => s.toLowerCase() === value.toLowerCase());
-    if (already) {
-      toast({ title: 'Subject already exists', variant: 'destructive' });
+  // ── Quick-add confirm ──────────────────────────────────────────────────────
+  const handleQuickAddConfirm = (value: string) => {
+    if (!quickAdd) return;
+    const trimmed = value.trim();
+
+    if (quickAdd.type === 'subject') {
+      const ok = addSubject(trimmed);
+      if (!ok) {
+        toast({ title: `"${trimmed}" already exists`, variant: 'destructive' });
+      } else {
+        toast({ title: `"${trimmed}" added to subjects` });
+      }
+      updateRow(quickAdd.rowId, 'subject', trimmed);
     } else {
-      addSubject(value);
-      toast({ title: `"${value}" added to subjects` });
+      const ok = addFaculty(trimmed);
+      if (!ok) {
+        toast({ title: `"${trimmed}" already exists`, variant: 'destructive' });
+      } else {
+        toast({ title: `"${trimmed}" added to faculty` });
+      }
+      updateRow(quickAdd.rowId, 'faculty', trimmed);
     }
-    setManageAddSubject(false);
+    setQuickAdd(null);
   };
 
-  const confirmManageAddFaculty = (value: string) => {
-    const already = faculty.some(f => f.toLowerCase() === value.toLowerCase());
-    if (already) {
-      toast({ title: 'Faculty already exists', variant: 'destructive' });
-    } else {
-      addFaculty(value);
-      toast({ title: `"${value}" added to faculty` });
-    }
-    setManageAddFaculty(false);
-  };
-
+  // ── Download ───────────────────────────────────────────────────────────────
   const handleDownload = () => {
     toast({
       title: 'Download feature coming soon!',
@@ -392,13 +589,22 @@ export default function TimetableApp() {
 
   return (
     <div className="min-h-[100dvh] w-full bg-background flex flex-col items-center">
+
       {/* ── Header ─────────────────────────────────────────────────────────── */}
       <header className="w-full bg-primary text-primary-foreground py-6 px-4 flex flex-col items-center justify-center sticky top-0 z-10 shadow-sm border-b border-red-800">
         <div className="rounded-xl overflow-hidden mb-3 shadow-sm">
           <div className="overflow-hidden bg-white flex justify-center" style={{ height: '66px' }}>
-            <img src={aceLogo} alt="ACE Study Centre" className="w-auto object-contain object-top" style={{ height: '80px' }} />
+            <img
+              src={aceLogo}
+              alt="ACE Study Centre"
+              className="w-auto object-contain object-top"
+              style={{ height: '80px' }}
+            />
           </div>
-          <div className="bg-[#B71C1C] text-white text-center font-bold tracking-wide px-3 py-1" style={{ fontSize: '9px', letterSpacing: '0.06em' }}>
+          <div
+            className="bg-[#B71C1C] text-white text-center font-bold tracking-wide px-3 py-1"
+            style={{ fontSize: '9px', letterSpacing: '0.06em' }}
+          >
             ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
           </div>
         </div>
@@ -411,6 +617,7 @@ export default function TimetableApp() {
       </header>
 
       <main className="w-full max-w-2xl px-4 py-8 flex flex-col gap-8">
+
         {/* ── Day / Date ──────────────────────────────────────────────────── */}
         <Card className="border-t-4 border-t-primary shadow-sm">
           <CardContent className="pt-6">
@@ -441,21 +648,10 @@ export default function TimetableApp() {
           </CardContent>
         </Card>
 
-        {/* ── Editor ──────────────────────────────────────────────────────── */}
+        {/* ── Timetable editor ────────────────────────────────────────────── */}
         <Card className="shadow-sm">
           <CardHeader className="pb-4">
-            <div className="flex items-center justify-between">
-              <CardTitle className="text-xl font-bold">Timetable Rows</CardTitle>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setManageOpen(true)}
-                className="text-xs h-8 gap-1.5 text-muted-foreground border-border hover:text-primary hover:border-primary/40"
-              >
-                <Settings2 className="w-3.5 h-3.5" />
-                Manage Lists
-              </Button>
-            </div>
+            <CardTitle className="text-xl font-bold">Timetable Rows</CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-col gap-3">
@@ -463,13 +659,14 @@ export default function TimetableApp() {
                 {rows.map(row => (
                   <motion.div
                     key={row.id}
-                    initial={{ opacity: 0, height: 0, scale: 0.95 }}
+                    initial={{ opacity: 0, height: 0, scale: 0.97 }}
                     animate={{ opacity: 1, height: 'auto', scale: 1 }}
-                    exit={{ opacity: 0, height: 0, scale: 0.95 }}
+                    exit={{ opacity: 0, height: 0, scale: 0.97 }}
                     transition={{ duration: 0.2 }}
                   >
-                    <div className="flex flex-col sm:flex-row gap-3 p-4 bg-muted/50 rounded-xl border border-border group hover:border-primary/40 transition-colors">
+                    <div className="flex flex-col sm:flex-row gap-3 p-4 bg-muted/50 rounded-xl border border-border hover:border-primary/40 transition-colors">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
+
                         {/* Time */}
                         <div className="space-y-1.5">
                           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
@@ -483,66 +680,48 @@ export default function TimetableApp() {
                           />
                         </div>
 
-                        {/* Subject dropdown */}
+                        {/* Subject — searchable combobox */}
                         <div className="space-y-1.5">
                           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                             Subject
                           </label>
-                          <Select
-                            value={row.subject || ''}
-                            onValueChange={value => handleSubjectChange(row.id, value)}
-                          >
-                            <SelectTrigger className="w-full bg-white border-muted-foreground/20 focus:ring-primary">
-                              <SelectValue placeholder="Select subject" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {subjects.map(s => (
-                                <SelectItem key={s} value={s}>{s}</SelectItem>
-                              ))}
-                              <SelectItem value={ADD_NEW_SENTINEL} className="text-primary font-semibold border-t border-border mt-1 pt-2">
-                                <span className="flex items-center gap-1">
-                                  <Plus className="w-3.5 h-3.5" />
-                                  Add new subject…
-                                </span>
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <SearchableCombobox
+                            value={row.subject}
+                            onChange={val => updateRow(row.id, 'subject', val)}
+                            items={subjects}
+                            placeholder="Select subject…"
+                            onAddNew={() =>
+                              setQuickAdd({ open: true, type: 'subject', rowId: row.id })
+                            }
+                            addNewLabel="Add new subject…"
+                          />
                         </div>
 
-                        {/* Faculty dropdown */}
+                        {/* Faculty — searchable combobox */}
                         <div className="space-y-1.5">
                           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
                             Faculty
                           </label>
-                          <Select
-                            value={row.faculty || ''}
-                            onValueChange={value => handleFacultyChange(row.id, value)}
-                          >
-                            <SelectTrigger className="w-full bg-white border-muted-foreground/20 focus:ring-primary">
-                              <SelectValue placeholder="Select faculty" />
-                            </SelectTrigger>
-                            <SelectContent>
-                              {faculty.map(f => (
-                                <SelectItem key={f} value={f}>{f}</SelectItem>
-                              ))}
-                              <SelectItem value={ADD_NEW_SENTINEL} className="text-primary font-semibold border-t border-border mt-1 pt-2">
-                                <span className="flex items-center gap-1">
-                                  <Plus className="w-3.5 h-3.5" />
-                                  Add new faculty…
-                                </span>
-                              </SelectItem>
-                            </SelectContent>
-                          </Select>
+                          <SearchableCombobox
+                            value={row.faculty}
+                            onChange={val => updateRow(row.id, 'faculty', val)}
+                            items={faculty}
+                            placeholder="Select faculty…"
+                            onAddNew={() =>
+                              setQuickAdd({ open: true, type: 'faculty', rowId: row.id })
+                            }
+                            addNewLabel="Add new faculty…"
+                          />
                         </div>
                       </div>
 
-                      {/* Delete */}
-                      <div className="flex items-end justify-end mt-2 sm:mt-0">
+                      {/* Delete row */}
+                      <div className="flex items-end justify-end mt-1 sm:mt-0">
                         <Button
                           variant="destructive"
                           size="icon"
                           onClick={() => removeRow(row.id)}
-                          className="w-full sm:w-10 h-10 hover:bg-destructive/90"
+                          className="w-full sm:w-10 h-10"
                           title="Remove row"
                         >
                           <Trash2 className="w-4 h-4" />
@@ -557,7 +736,7 @@ export default function TimetableApp() {
             <Button
               onClick={addRow}
               variant="outline"
-              className="w-full h-12 border-dashed border-2 border-primary/40 text-primary hover:bg-primary/5 hover:text-primary transition-colors font-bold"
+              className="w-full h-12 border-dashed border-2 border-primary/40 text-primary hover:bg-primary/5 font-bold"
             >
               <Plus className="w-5 h-5 mr-2" />
               Add Row
@@ -565,21 +744,39 @@ export default function TimetableApp() {
           </CardContent>
         </Card>
 
+        {/* ── Manage Subjects ──────────────────────────────────────────────── */}
+        <ManageSection
+          title="Manage Subjects"
+          items={subjects}
+          onAdd={addSubject}
+          onEdit={handleEditSubject}
+          onDelete={handleDeleteSubject}
+          addLabel="Add Subject"
+        />
+
+        {/* ── Manage Faculty ───────────────────────────────────────────────── */}
+        <ManageSection
+          title="Manage Faculty"
+          items={faculty}
+          onAdd={addFaculty}
+          onEdit={handleEditFaculty}
+          onDelete={handleDeleteFaculty}
+          addLabel="Add Faculty"
+        />
+
         {/* ── Live Preview ─────────────────────────────────────────────────── */}
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-foreground px-1">Preview</h2>
 
-          {/* Poster card */}
           <div
             className="rounded-3xl overflow-hidden"
             style={{ boxShadow: '0 8px 40px rgba(180,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)' }}
           >
-            {/* ── Poster header ── */}
+            {/* Poster header */}
             <div
               className="text-white px-5 pt-6 pb-5 flex flex-col items-center gap-4"
               style={{ background: 'linear-gradient(160deg, #C62828 0%, #B71C1C 100%)' }}
             >
-              {/* Logo */}
               <div className="rounded-xl overflow-hidden shadow-md">
                 <div className="overflow-hidden bg-white flex justify-center" style={{ height: '48px' }}>
                   <img
@@ -597,7 +794,6 @@ export default function TimetableApp() {
                 </div>
               </div>
 
-              {/* Institution name */}
               <div className="text-center">
                 <h2
                   className="text-2xl sm:text-3xl font-black uppercase"
@@ -614,7 +810,6 @@ export default function TimetableApp() {
                 </div>
               </div>
 
-              {/* Day / Date badges */}
               <div className="flex gap-3 w-full max-w-xs">
                 <div
                   className="flex-1 text-center rounded-2xl py-2.5 px-2 border border-white/25"
@@ -637,9 +832,8 @@ export default function TimetableApp() {
               </div>
             </div>
 
-            {/* ── Table ── */}
+            {/* Poster table */}
             <div className="bg-white">
-              {/* Column headers — equal widths */}
               <div
                 className="grid grid-cols-4 text-white font-black text-xs uppercase tracking-widest"
                 style={{ background: '#B71C1C' }}
@@ -680,7 +874,7 @@ export default function TimetableApp() {
               )}
             </div>
 
-            {/* ── Poster footer ── */}
+            {/* Poster footer */}
             <div
               className="py-2.5 px-4 text-center text-white font-bold uppercase tracking-widest"
               style={{ background: '#7B0000', fontSize: '9px', letterSpacing: '0.1em' }}
@@ -703,50 +897,12 @@ export default function TimetableApp() {
         </div>
       </main>
 
-      {/* ── Dialogs ──────────────────────────────────────────────────────────── */}
-
-      {/* Add subject (from row dropdown) */}
-      <AddItemDialog
-        open={addSubjectDialog.open}
-        label="Subject"
-        onClose={() => setAddSubjectDialog({ open: false, targetRowId: null })}
-        onConfirm={confirmAddSubject}
-      />
-
-      {/* Add faculty (from row dropdown) */}
-      <AddItemDialog
-        open={addFacultyDialog.open}
-        label="Faculty"
-        onClose={() => setAddFacultyDialog({ open: false, targetRowId: null })}
-        onConfirm={confirmAddFaculty}
-      />
-
-      {/* Manage Lists */}
-      <ManageListsDialog
-        open={manageOpen}
-        onClose={() => setManageOpen(false)}
-        subjects={subjects}
-        removeSubject={removeSubject}
-        faculty={faculty}
-        removeFaculty={removeFaculty}
-        onAddSubject={() => { setManageOpen(false); setManageAddSubject(true); }}
-        onAddFaculty={() => { setManageOpen(false); setManageAddFaculty(true); }}
-      />
-
-      {/* Add subject (from manage dialog) */}
-      <AddItemDialog
-        open={manageAddSubject}
-        label="Subject"
-        onClose={() => { setManageAddSubject(false); setManageOpen(true); }}
-        onConfirm={value => { confirmManageAddSubject(value); setManageOpen(true); }}
-      />
-
-      {/* Add faculty (from manage dialog) */}
-      <AddItemDialog
-        open={manageAddFaculty}
-        label="Faculty"
-        onClose={() => { setManageAddFaculty(false); setManageOpen(true); }}
-        onConfirm={value => { confirmManageAddFaculty(value); setManageOpen(true); }}
+      {/* ── Quick-add dialog (from combobox) ─────────────────────────────────── */}
+      <QuickAddDialog
+        open={!!quickAdd?.open}
+        label={quickAdd?.type === 'subject' ? 'Subject' : 'Faculty'}
+        onClose={() => setQuickAdd(null)}
+        onConfirm={handleQuickAddConfirm}
       />
     </div>
   );
