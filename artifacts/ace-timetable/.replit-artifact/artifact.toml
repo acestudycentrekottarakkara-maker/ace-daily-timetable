@@ -1,0 +1,27 @@
+kind = "web"
+previewPath = "/"
+title = "ACE Daily Timetable Generator"
+version = "1.0.0"
+id = "artifacts/ace-timetable"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 24432
+
+[services.development]
+run = "pnpm --filter @workspace/ace-timetable run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/ace-timetable", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/ace-timetable/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "24432"
+BASE_PATH = "/"
