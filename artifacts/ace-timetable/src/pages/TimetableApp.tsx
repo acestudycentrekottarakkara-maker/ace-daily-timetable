@@ -566,77 +566,126 @@ export default function TimetableApp() {
         </Card>
 
         {/* ── Live Preview ─────────────────────────────────────────────────── */}
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-foreground px-1">Preview</h2>
-          <div className="bg-white rounded-2xl shadow-md border border-border overflow-hidden">
-            {/* Preview header */}
-            <div className="bg-primary text-primary-foreground p-5 flex items-center justify-between">
-              <div className="flex items-center gap-4">
-                <div className="rounded-lg overflow-hidden">
-                  <div className="overflow-hidden bg-white flex justify-center" style={{ height: '33px' }}>
-                    <img src={aceLogo} alt="ACE Study Centre" className="w-auto object-contain object-top" style={{ height: '40px' }} />
-                  </div>
-                  <div className="bg-[#B71C1C] text-white text-center font-bold px-2 py-0.5" style={{ fontSize: '5px', letterSpacing: '0.04em' }}>
-                    ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
-                  </div>
+
+          {/* Poster card */}
+          <div
+            className="rounded-3xl overflow-hidden"
+            style={{ boxShadow: '0 8px 40px rgba(180,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)' }}
+          >
+            {/* ── Poster header ── */}
+            <div
+              className="text-white px-5 pt-6 pb-5 flex flex-col items-center gap-4"
+              style={{ background: 'linear-gradient(160deg, #C62828 0%, #B71C1C 100%)' }}
+            >
+              {/* Logo */}
+              <div className="rounded-xl overflow-hidden shadow-md">
+                <div className="overflow-hidden bg-white flex justify-center" style={{ height: '48px' }}>
+                  <img
+                    src={aceLogo}
+                    alt="ACE Study Centre"
+                    className="w-auto object-contain object-top"
+                    style={{ height: '58px' }}
+                  />
                 </div>
-                <div>
-                  <h2 className="text-lg sm:text-xl font-extrabold tracking-tight uppercase leading-none">
-                    ACE Study Centre
-                  </h2>
-                  <p className="text-xs sm:text-sm font-medium text-primary-foreground/90 mt-1 uppercase tracking-widest">
+                <div
+                  className="bg-[#7B0000] text-white text-center font-black px-3 py-0.5"
+                  style={{ fontSize: '7px', letterSpacing: '0.07em' }}
+                >
+                  ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
+                </div>
+              </div>
+
+              {/* Institution name */}
+              <div className="text-center">
+                <h2
+                  className="text-2xl sm:text-3xl font-black uppercase"
+                  style={{ letterSpacing: '0.12em', textShadow: '0 1px 6px rgba(0,0,0,0.25)' }}
+                >
+                  ACE Study Centre
+                </h2>
+                <div className="flex items-center justify-center gap-3 mt-1.5">
+                  <span className="block h-px w-10 bg-white/30 rounded-full" />
+                  <span className="text-xs font-bold uppercase tracking-[0.22em] text-white/75">
                     Daily Timetable
+                  </span>
+                  <span className="block h-px w-10 bg-white/30 rounded-full" />
+                </div>
+              </div>
+
+              {/* Day / Date badges */}
+              <div className="flex gap-3 w-full max-w-xs">
+                <div
+                  className="flex-1 text-center rounded-2xl py-2.5 px-2 border border-white/25"
+                  style={{ background: 'rgba(255,255,255,0.12)' }}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/65 mb-0.5">Day</p>
+                  <p className="text-lg font-black leading-tight">{selectedDay}</p>
+                </div>
+                <div
+                  className="flex-1 text-center rounded-2xl py-2.5 px-2 border border-white/25"
+                  style={{ background: 'rgba(255,255,255,0.12)' }}
+                >
+                  <p className="text-[10px] font-bold uppercase tracking-widest text-white/65 mb-0.5">Date</p>
+                  <p className="text-lg font-black leading-tight">
+                    {selectedDate
+                      ? format(new Date(selectedDate + 'T00:00:00'), 'dd MMM yyyy')
+                      : '—'}
                   </p>
                 </div>
               </div>
-              <div className="text-right flex flex-col items-end">
-                <span className="font-bold text-base sm:text-lg">{selectedDay}</span>
-                <span className="text-sm font-medium text-primary-foreground/90">
-                  {selectedDate ? format(new Date(selectedDate + 'T00:00:00'), 'dd MMM yyyy') : 'Select Date'}
-                </span>
-              </div>
             </div>
 
-            {/* Preview table */}
-            <div className="p-0 sm:p-5 bg-white">
-              <div className="w-full border-x border-b sm:border border-border/60 sm:rounded-xl overflow-hidden shadow-sm">
-                <div className="grid grid-cols-[3rem_1fr_1fr_1fr] bg-primary text-primary-foreground font-bold text-sm uppercase tracking-wider border-b border-primary/20">
-                  <div className="p-3 text-center border-r border-primary/20">#</div>
-                  <div className="p-3 border-r border-primary/20">Time</div>
-                  <div className="p-3 border-r border-primary/20">Subject</div>
-                  <div className="p-3">Faculty</div>
-                </div>
-
-                {rows.length === 0 ? (
-                  <div className="p-8 text-center text-muted-foreground font-medium bg-muted/20">
-                    No rows yet — add rows above
-                  </div>
-                ) : (
-                  <div className="divide-y divide-border/60 text-sm font-medium">
-                    {rows.map((row, index) => (
-                      <div
-                        key={row.id}
-                        className={`grid grid-cols-[3rem_1fr_1fr_1fr] hover:bg-accent/30 transition-colors ${
-                          index % 2 === 0 ? 'bg-white' : 'bg-accent/40'
-                        }`}
-                      >
-                        <div className="p-3 text-center text-muted-foreground border-r border-border/60 flex items-center justify-center">
-                          {index + 1}
-                        </div>
-                        <div className="p-3 border-r border-border/60 flex items-center text-foreground font-semibold">
-                          {row.time || '-'}
-                        </div>
-                        <div className="p-3 border-r border-border/60 flex items-center text-foreground">
-                          {row.subject || '-'}
-                        </div>
-                        <div className="p-3 flex items-center text-foreground">
-                          {row.faculty || '-'}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
+            {/* ── Table ── */}
+            <div className="bg-white">
+              {/* Column headers — equal widths */}
+              <div
+                className="grid grid-cols-4 text-white font-black text-xs uppercase tracking-widest"
+                style={{ background: '#B71C1C' }}
+              >
+                <div className="py-3 px-2 text-center border-r border-white/20">#</div>
+                <div className="py-3 px-3 border-r border-white/20">Time</div>
+                <div className="py-3 px-3 border-r border-white/20">Subject</div>
+                <div className="py-3 px-3">Faculty</div>
               </div>
+
+              {rows.length === 0 ? (
+                <div className="py-12 text-center text-muted-foreground font-semibold text-sm">
+                  No rows yet — add rows above
+                </div>
+              ) : (
+                <div>
+                  {rows.map((row, index) => (
+                    <div
+                      key={row.id}
+                      className="grid grid-cols-4 border-b border-red-100 last:border-b-0"
+                      style={{ background: index % 2 === 0 ? '#ffffff' : '#fff5f5' }}
+                    >
+                      <div className="py-3.5 px-2 text-center font-black text-base text-[#C62828] border-r border-red-100 flex items-center justify-center">
+                        {index + 1}
+                      </div>
+                      <div className="py-3.5 px-3 border-r border-red-100 flex items-center font-semibold text-gray-800 text-sm leading-snug">
+                        {row.time || '—'}
+                      </div>
+                      <div className="py-3.5 px-3 border-r border-red-100 flex items-center font-bold text-gray-900 text-sm leading-snug">
+                        {row.subject || '—'}
+                      </div>
+                      <div className="py-3.5 px-3 flex items-center font-medium text-gray-700 text-sm leading-snug">
+                        {row.faculty || '—'}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {/* ── Poster footer ── */}
+            <div
+              className="py-2.5 px-4 text-center text-white font-bold uppercase tracking-widest"
+              style={{ background: '#7B0000', fontSize: '9px', letterSpacing: '0.1em' }}
+            >
+              ANCHAL &nbsp;|&nbsp; PUNALUR &nbsp;|&nbsp; KOTTARAKKARA &nbsp;|&nbsp; YEROOR
             </div>
           </div>
         </div>
