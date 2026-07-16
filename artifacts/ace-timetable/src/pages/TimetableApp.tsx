@@ -465,33 +465,40 @@ export default function TimetableApp() {
             </div>
 
             {/* Table */}
-            <div className="bg-white">
-              <div className="grid grid-cols-4 text-white font-black text-xs uppercase tracking-widest"
-                style={{ background: '#B71C1C' }}>
-                <div className="py-3 px-2 text-center border-r border-white/20">#</div>
-                <div className="py-3 px-3 border-r border-white/20">Time</div>
-                <div className="py-3 px-3 border-r border-white/20">Subject</div>
+            <div style={{ backgroundColor: '#ffffff' }}>
+              <div className="grid grid-cols-4 font-black text-xs uppercase tracking-widest"
+                style={{ background: '#B71C1C', color: '#ffffff' }}>
+                <div className="py-3 px-2 text-center" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>#</div>
+                <div className="py-3 px-3" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>Time</div>
+                <div className="py-3 px-3" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>Subject</div>
                 <div className="py-3 px-3">Faculty</div>
               </div>
 
               {rows.length === 0 ? (
-                <div className="py-12 text-center text-muted-foreground font-semibold text-sm">
+                <div className="py-12 text-center font-semibold text-sm" style={{ color: '#737373' }}>
                   No rows yet — add rows above
                 </div>
               ) : rows.map((row, i) => (
                 <div key={row.id}
-                  className="grid grid-cols-4 border-b border-red-100 last:border-b-0"
-                  style={{ background: i % 2 === 0 ? '#ffffff' : '#fff5f5' }}>
-                  <div className="py-3.5 px-2 text-center font-black text-base text-[#C62828] border-r border-red-100 flex items-center justify-center">
+                  className="grid grid-cols-4"
+                  style={{
+                    background: i % 2 === 0 ? '#ffffff' : '#fff5f5',
+                    borderBottom: i === rows.length - 1 ? 'none' : '1px solid #fee2e2',
+                  }}>
+                  <div className="py-3.5 px-2 text-center font-black text-base flex items-center justify-center"
+                    style={{ color: '#C62828', borderRight: '1px solid #fee2e2' }}>
                     {i + 1}
                   </div>
-                  <div className="py-3.5 px-3 border-r border-red-100 flex items-center font-semibold text-gray-800 text-sm leading-snug">
+                  <div className="py-3.5 px-3 flex items-center font-semibold text-sm leading-snug"
+                    style={{ color: '#1f2937', borderRight: '1px solid #fee2e2' }}>
                     {row.time || '—'}
                   </div>
-                  <div className="py-3.5 px-3 border-r border-red-100 flex items-center font-bold text-gray-900 text-sm leading-snug">
+                  <div className="py-3.5 px-3 flex items-center font-bold text-sm leading-snug"
+                    style={{ color: '#111827', borderRight: '1px solid #fee2e2' }}>
                     {row.subject || '—'}
                   </div>
-                  <div className="py-3.5 px-3 flex items-center font-medium text-gray-700 text-sm leading-snug">
+                  <div className="py-3.5 px-3 flex items-center font-medium text-sm leading-snug"
+                    style={{ color: '#374151' }}>
                     {row.faculty || '—'}
                   </div>
                 </div>
