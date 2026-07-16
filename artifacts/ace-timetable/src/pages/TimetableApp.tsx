@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { format } from 'date-fns';
 import { Trash2, Plus, Download, Check, ChevronsUpDown } from 'lucide-react';
 import aceLogo from '@assets/0_131489_1784188542472.jpg';
@@ -213,13 +213,66 @@ export default function TimetableApp() {
     setQuickAddRowId(null);
   };
 
-  // ── Download (placeholder) ───────────────────────────────────────────────────
+  // ── Download ─────────────────────────────────────────────────────────────────
 
-  const handleDownload = () => {
-    toast({
-      title: 'Download coming soon!',
-      description: 'Image export will be available in a future update.',
-    });
+  const posterRef = useRef<HTMLDivElement>(null);
+  const [downloading, setDownloading] = useState(false);
+
+  const handleDownload = async () => {
+    if (!posterRef.current || downloading) return;
+    setDownloading(true);
+    try {
+      const html2canvas = (await import('html2canvas')).default;
+
+      const TARGET_W = 1080;
+      const TARGET_H = 1350;
+
+      // Scale factor so the capture is exactly 1080 px wide
+      const scale = TARGET_W / posterRef.current.offsetWidth;
+
+      const captured = await html2canvas(posterRef.current, {
+        scale,
+        useCORS: true,
+        allowTaint: true,
+        backgroundColor: '#ffffff',
+        logging: false,
+      });
+
+      // Compose final 1080×1350 canvas (white background, poster centred top)
+      const final = document.createElement('canvas');
+      final.width = TARGET_W;
+      final.height = TARGET_H;
+      const ctx = final.getContext('2d')!;
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, TARGET_W, TARGET_H);
+
+      // Draw captured poster — centred horizontally, anchored to top
+      const drawH = Math.min(captured.height, TARGET_H);
+      const offsetY = Math.max(0, Math.floor((TARGET_H - drawH) / 2));
+      ctx.drawImage(captured, 0, 0, TARGET_W, drawH, 0, offsetY, TARGET_W, drawH);
+
+      // Trigger download
+      const dateStr = selectedDate || new Date().toISOString().slice(0, 10);
+      const filename = `ACE-Daily-Timetable-${dateStr}.jpg`;
+      final.toBlob(
+        blob => {
+          if (!blob) return;
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = filename;
+          a.click();
+          URL.revokeObjectURL(url);
+        },
+        'image/jpeg',
+        0.95,
+      );
+    } catch (err) {
+      console.error('Download failed:', err);
+      toast({ title: 'Download failed', description: 'Please try again.' });
+    } finally {
+      setDownloading(false);
+    }
   };
 
   // ── Render ───────────────────────────────────────────────────────────────────
@@ -362,6 +415,7 @@ export default function TimetableApp() {
           <h2 className="text-lg font-bold text-foreground px-1">Preview</h2>
 
           <div
+            ref={posterRef}
             className="rounded-3xl overflow-hidden"
             style={{ boxShadow: '0 8px 40px rgba(180,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)' }}
           >
@@ -457,11 +511,12 @@ export default function TimetableApp() {
         <div className="pb-12 pt-4">
           <Button
             onClick={handleDownload}
+            disabled={downloading}
             size="lg"
-            className="w-full h-14 text-lg font-bold shadow-md hover:shadow-lg transition-shadow bg-primary text-primary-foreground hover:bg-primary/90"
+            className="w-full h-14 text-lg font-bold shadow-md hover:shadow-lg transition-shadow bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-70"
           >
-            <Download className="w-6 h-6 mr-3" />
-            Download JPG
+            <Download className={`w-6 h-6 mr-3 ${downloading ? 'animate-bounce' : ''}`} />
+            {downloading ? 'Generating…' : 'Download JPG'}
           </Button>
         </div>
       </main>
