@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { format } from 'date-fns';
+import html2canvas from 'html2canvas';
 import { Trash2, Plus, Download, Check, ChevronsUpDown } from 'lucide-react';
 import aceLogo from '@assets/0_131489_1784188542472.jpg';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -222,8 +223,6 @@ export default function TimetableApp() {
     if (!posterRef.current || downloading) return;
     setDownloading(true);
     try {
-      const html2canvas = (await import('html2canvas')).default;
-
       const TARGET_W = 1080;
       const TARGET_H = 1350;
 
@@ -233,7 +232,6 @@ export default function TimetableApp() {
       const captured = await html2canvas(posterRef.current, {
         scale,
         useCORS: true,
-        allowTaint: true,
         backgroundColor: '#ffffff',
         logging: false,
       });
@@ -268,8 +266,9 @@ export default function TimetableApp() {
         0.95,
       );
     } catch (err) {
-      console.error('Download failed:', err);
-      toast({ title: 'Download failed', description: 'Please try again.' });
+      const message = err instanceof Error ? err.message : String(err);
+      console.error('[ACE Download] Export failed:', err);
+      toast({ title: 'Download failed', description: message });
     } finally {
       setDownloading(false);
     }
