@@ -31,6 +31,17 @@ export const DEFAULT_SUBJECTS: string[] = [
   'English',
 ];
 
+export const DEFAULT_CLASSES: string[] = [
+  'PLUS ONE SCIENCE A',
+  'PLUS ONE SCIENCE B',
+  'PLUS ONE SCIENCE C',
+  'PLUS TWO SCIENCE A',
+  'PLUS TWO SCIENCE B',
+  'PLUS TWO SCIENCE C',
+  'PLUS ONE COMMERCE A',
+  'PLUS TWO COMMERCE A',
+];
+
 const DEFAULT_FACULTY: FacultyMember[] = [
   { id: uuidv4(), name: 'Mr. Sharma', mobile: '', subjects: ['Mathematics'] },
   { id: uuidv4(), name: 'Ms. Gupta',  mobile: '', subjects: ['Physics'] },
@@ -59,6 +70,12 @@ function load<T>(key: string, fallback: T): T {
 // ─── Context shape ────────────────────────────────────────────────────────────
 
 export interface DataContextValue {
+  // Classes
+  classes: string[];
+  addClass:    (name: string) => boolean;
+  editClass:   (oldName: string, newName: string) => boolean;
+  deleteClass: (name: string) => void;
+
   // Subjects
   subjects: string[];
   addSubject:    (name: string) => boolean;
@@ -89,6 +106,9 @@ export function useData(): DataContextValue {
 // ─── Provider ─────────────────────────────────────────────────────────────────
 
 export function DataProvider({ children }: { children: React.ReactNode }) {
+  const [classes, setClasses] = useState<string[]>(() =>
+    load('ace_classes_v1', DEFAULT_CLASSES),
+  );
   const [subjects, setSubjects] = useState<string[]>(() =>
     load('ace_subjects_v2', DEFAULT_SUBJECTS),
   );
@@ -100,9 +120,32 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
   );
 
   // Persist
+  useEffect(() => { localStorage.setItem('ace_classes_v1',  JSON.stringify(classes));  }, [classes]);
   useEffect(() => { localStorage.setItem('ace_subjects_v2', JSON.stringify(subjects)); }, [subjects]);
   useEffect(() => { localStorage.setItem('ace_faculty_v2',  JSON.stringify(faculty));  }, [faculty]);
   useEffect(() => { localStorage.setItem('ace_rows_v1',     JSON.stringify(rows));     }, [rows]);
+
+  // ── Class CRUD ──────────────────────────────────────────────────────────────
+
+  const addClass = useCallback((name: string): boolean => {
+    const t = name.trim();
+    if (!t) return false;
+    if (classes.some(c => c.toLowerCase() === t.toLowerCase())) return false;
+    setClasses(prev => [...prev, t]);
+    return true;
+  }, [classes]);
+
+  const editClass = useCallback((oldName: string, newName: string): boolean => {
+    const t = newName.trim();
+    if (!t) return false;
+    if (classes.some(c => c.toLowerCase() === t.toLowerCase() && c !== oldName)) return false;
+    setClasses(prev => prev.map(c => c === oldName ? t : c));
+    return true;
+  }, [classes]);
+
+  const deleteClass = useCallback((name: string) => {
+    setClasses(prev => prev.filter(c => c !== name));
+  }, []);
 
   // ── Subject CRUD ────────────────────────────────────────────────────────────
 
@@ -186,6 +229,7 @@ export function DataProvider({ children }: { children: React.ReactNode }) {
 
   return (
     <DataContext.Provider value={{
+      classes, addClass, editClass, deleteClass,
       subjects, addSubject, editSubject, deleteSubject,
       faculty, addFaculty, editFaculty, deleteFaculty,
       rows, addRow, updateRow, removeRow,

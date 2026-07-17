@@ -2,16 +2,27 @@ import { useState } from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
-import { CalendarDays, Settings2 } from 'lucide-react';
+import {
+  CalendarDays, GraduationCap, BookOpen, Users, Settings2,
+} from 'lucide-react';
 
 import { DataProvider } from '@/context/DataContext';
 import TimetableApp from '@/pages/TimetableApp';
+import ManageClassesPage from '@/pages/ManageClassesPage';
 import ManageDataPage from '@/pages/ManageDataPage';
 import aceLogo from '@assets/0_131489_1784188542472.jpg';
 
 const queryClient = new QueryClient();
 
-type Tab = 'timetable' | 'manage';
+type Tab = 'timetable' | 'classes' | 'subjects' | 'faculty' | 'settings';
+
+const NAV: { id: Tab; label: string; Icon: React.FC<{ className?: string }> }[] = [
+  { id: 'timetable', label: 'Timetable',  Icon: CalendarDays   },
+  { id: 'classes',   label: 'Classes',    Icon: GraduationCap  },
+  { id: 'subjects',  label: 'Subjects',   Icon: BookOpen       },
+  { id: 'faculty',   label: 'Faculty',    Icon: Users          },
+  { id: 'settings',  label: 'Settings',   Icon: Settings2      },
+];
 
 function Shell() {
   const [activeTab, setActiveTab] = useState<Tab>('timetable');
@@ -48,38 +59,46 @@ function Shell() {
           </p>
         </div>
 
-        {/* ── Tab bar ──────────────────────────────────────────────────────── */}
-        <div className="flex border-t border-white/15 mx-0">
-          <button
-            onClick={() => setActiveTab('timetable')}
-            className={[
-              'flex-1 flex items-center justify-center gap-2 py-3 text-sm font-bold transition-colors',
-              activeTab === 'timetable'
-                ? 'bg-white text-primary border-b-2 border-primary'
-                : 'text-white/75 hover:text-white hover:bg-white/10',
-            ].join(' ')}
-          >
-            <CalendarDays className="w-4 h-4" />
-            Timetable
-          </button>
-          <button
-            onClick={() => setActiveTab('manage')}
-            className={[
-              'flex-1 flex items-center justify-center gap-2 py-3 text-sm font-bold transition-colors',
-              activeTab === 'manage'
-                ? 'bg-white text-primary border-b-2 border-primary'
-                : 'text-white/75 hover:text-white hover:bg-white/10',
-            ].join(' ')}
-          >
-            <Settings2 className="w-4 h-4" />
-            Manage Data
-          </button>
-        </div>
+        {/* ── Nav bar ──────────────────────────────────────────────────────── */}
+        <nav className="flex border-t border-white/15 overflow-x-auto scrollbar-none">
+          {NAV.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              onClick={() => setActiveTab(id)}
+              className={[
+                'flex-1 min-w-[4.5rem] flex flex-col items-center justify-center gap-0.5',
+                'py-2.5 px-1 text-[11px] font-bold transition-colors whitespace-nowrap',
+                activeTab === id
+                  ? 'bg-white text-primary border-b-2 border-primary'
+                  : 'text-white/75 hover:text-white hover:bg-white/10',
+              ].join(' ')}
+            >
+              <Icon className="w-4 h-4" />
+              {label}
+            </button>
+          ))}
+        </nav>
       </header>
 
       {/* ── Page content ─────────────────────────────────────────────────── */}
-      {activeTab === 'timetable' ? <TimetableApp /> : <ManageDataPage />}
+      {activeTab === 'timetable' && <TimetableApp />}
+      {activeTab === 'classes'   && <ManageClassesPage />}
+      {activeTab === 'subjects'  && <ManageDataPage section="subjects" />}
+      {activeTab === 'faculty'   && <ManageDataPage section="faculty" />}
+      {activeTab === 'settings'  && <SettingsPage />}
     </div>
+  );
+}
+
+function SettingsPage() {
+  return (
+    <main className="w-full max-w-2xl mx-auto px-4 py-8 pb-16">
+      <div className="rounded-2xl border border-border bg-card p-8 text-center text-muted-foreground shadow-sm">
+        <Settings2 className="w-10 h-10 mx-auto mb-3 opacity-30" />
+        <p className="font-semibold text-base">Settings</p>
+        <p className="text-sm mt-1">Coming soon.</p>
+      </div>
+    </main>
   );
 }
 

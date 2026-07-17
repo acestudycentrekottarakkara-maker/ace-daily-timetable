@@ -469,11 +469,16 @@ function FacultySection() {
 
 // ─── Page ─────────────────────────────────────────────────────────────────────
 
-export default function ManageDataPage() {
+interface ManageDataPageProps {
+  /** Render only one section; omit to render both. */
+  section?: 'subjects' | 'faculty';
+}
+
+export default function ManageDataPage({ section }: ManageDataPageProps = {}) {
   return (
     <main className="w-full max-w-2xl mx-auto px-4 py-8 flex flex-col gap-8 pb-16">
-      <SubjectsSection />
-      <FacultySection />
+      {(!section || section === 'subjects') && <SubjectsSection />}
+      {(!section || section === 'faculty')  && <FacultySection />}
     </main>
   );
 }
