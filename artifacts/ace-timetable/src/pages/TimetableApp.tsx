@@ -478,112 +478,157 @@ export default function TimetableApp() {
         <div className="flex flex-col gap-3">
           <h2 className="text-lg font-bold text-foreground px-1">Preview</h2>
 
+          {/* posterRef captures this entire div for html2canvas.
+              All colours use explicit hex/rgba — no Tailwind palette or
+              opacity-modifier utilities — so html2canvas never encounters
+              oklch or color-mix(in oklab, …). */}
           <div
             ref={posterRef}
-            className="rounded-3xl overflow-hidden"
-            style={{ boxShadow: '0 8px 40px rgba(180,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)' }}
+            style={{
+              borderRadius: '16px',
+              overflow: 'hidden',
+              boxShadow: '0 8px 40px rgba(180,0,0,0.18), 0 2px 8px rgba(0,0,0,0.10)',
+              backgroundColor: '#ffffff',
+            }}
           >
-            {/* Header — all colours are explicit inline styles; no Tailwind palette/opacity
-                variants so html2canvas never encounters oklch or color-mix(in oklab,…) */}
+
+            {/* ── Compact red header (~40% shorter than before) ── */}
             <div
-              className="px-5 pt-6 pb-5 flex flex-col items-center gap-4"
-              style={{ background: 'linear-gradient(160deg, #C62828 0%, #B71C1C 100%)', color: '#ffffff' }}
+              style={{
+                background: 'linear-gradient(160deg, #C62828 0%, #B71C1C 100%)',
+                color: '#ffffff',
+                padding: '14px 20px 12px',
+                display: 'flex',
+                flexDirection: 'column',
+                alignItems: 'center',
+                gap: '8px',
+              }}
             >
-              <div className="rounded-xl overflow-hidden" style={{ boxShadow: '0 4px 6px rgba(0,0,0,0.25)' }}>
-                <div className="overflow-hidden flex justify-center" style={{ height: '48px', backgroundColor: '#ffffff' }}>
-                  <img src={aceLogo} alt="ACE Study Centre"
-                    className="w-auto object-contain object-top" style={{ height: '58px' }} />
+              {/* Logo — slightly smaller */}
+              <div style={{ borderRadius: '10px', overflow: 'hidden', boxShadow: '0 3px 6px rgba(0,0,0,0.28)' }}>
+                <div style={{ height: '38px', backgroundColor: '#ffffff', display: 'flex', justifyContent: 'center', overflow: 'hidden' }}>
+                  <img
+                    src={aceLogo}
+                    alt="ACE Study Centre"
+                    style={{ width: 'auto', height: '48px', objectFit: 'contain', objectPosition: 'top' }}
+                  />
                 </div>
-                <div className="text-center font-black px-3 py-0.5"
-                  style={{ backgroundColor: '#7B0000', color: '#ffffff', fontSize: '7px', letterSpacing: '0.07em' }}>
+                <div style={{ backgroundColor: '#7B0000', color: '#ffffff', textAlign: 'center', fontWeight: 900, fontSize: '7px', letterSpacing: '0.07em', padding: '2px 10px' }}>
                   ANCHAL | PUNALUR | KOTTARAKKARA | YEROOR
                 </div>
               </div>
 
-              <div className="text-center">
-                <h2 className="text-2xl sm:text-3xl font-black uppercase"
-                  style={{ letterSpacing: '0.12em', textShadow: '0 1px 6px rgba(0,0,0,0.25)', color: '#ffffff' }}>
+              {/* Title */}
+              <div style={{ textAlign: 'center', marginTop: '2px' }}>
+                <div style={{ fontWeight: 900, textTransform: 'uppercase', letterSpacing: '0.12em', fontSize: '18px', textShadow: '0 1px 5px rgba(0,0,0,0.25)', color: '#ffffff' }}>
                   ACE Study Centre
-                </h2>
-                <div className="flex items-center justify-center gap-3 mt-1.5">
-                  <span className="block h-px w-10 rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.30)' }} />
-                  <span className="text-xs font-bold uppercase tracking-[0.22em]"
-                    style={{ color: 'rgba(255,255,255,0.75)' }}>Daily Timetable</span>
-                  <span className="block h-px w-10 rounded-full" style={{ backgroundColor: 'rgba(255,255,255,0.30)' }} />
                 </div>
-                {/* Class name badge */}
-                {selectedClass && (
-                  <div className="mt-2 inline-block px-4 py-1 rounded-full font-black text-sm uppercase tracking-wide"
-                    style={{ backgroundColor: 'rgba(255,255,255,0.18)', color: '#ffffff', letterSpacing: '0.08em' }}>
-                    {selectedClass}
-                  </div>
-                )}
-              </div>
-
-              <div className="flex gap-3 w-full max-w-xs">
-                <div className="flex-1 text-center rounded-2xl py-2.5 px-2"
-                  style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)' }}>
-                  <p className="text-[10px] font-bold uppercase tracking-widest mb-0.5"
-                    style={{ color: 'rgba(255,255,255,0.65)' }}>Day</p>
-                  <p className="text-lg font-black leading-tight" style={{ color: '#ffffff' }}>{selectedDay}</p>
-                </div>
-                <div className="flex-1 text-center rounded-2xl py-2.5 px-2"
-                  style={{ background: 'rgba(255,255,255,0.12)', border: '1px solid rgba(255,255,255,0.25)' }}>
-                  <p className="text-[10px] font-bold uppercase tracking-widest mb-0.5"
-                    style={{ color: 'rgba(255,255,255,0.65)' }}>Date</p>
-                  <p className="text-lg font-black leading-tight" style={{ color: '#ffffff' }}>
-                    {selectedDate
-                      ? format(new Date(selectedDate + 'T00:00:00'), 'dd MMM yyyy')
-                      : '—'}
-                  </p>
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: '10px', marginTop: '4px' }}>
+                  <span style={{ display: 'block', height: '1px', width: '32px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.30)' }} />
+                  <span style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.22em', fontSize: '9px', color: 'rgba(255,255,255,0.80)' }}>
+                    Daily Timetable
+                  </span>
+                  <span style={{ display: 'block', height: '1px', width: '32px', borderRadius: '9999px', backgroundColor: 'rgba(255,255,255,0.30)' }} />
                 </div>
               </div>
             </div>
 
-            {/* Table */}
-            <div style={{ backgroundColor: '#ffffff' }}>
-              <div className="grid grid-cols-4 font-black text-xs uppercase tracking-widest"
-                style={{ background: '#B71C1C', color: '#ffffff' }}>
-                <div className="py-3 px-2 text-center" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>#</div>
-                <div className="py-3 px-3" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>Time</div>
-                <div className="py-3 px-3" style={{ borderRight: '1px solid rgba(255,255,255,0.20)' }}>Subject</div>
-                <div className="py-3 px-3">Faculty</div>
-              </div>
-
-              {rows.length === 0 ? (
-                <div className="py-12 text-center font-semibold text-sm" style={{ color: '#737373' }}>
-                  No rows yet — add rows above
-                </div>
-              ) : rows.map((row, i) => (
-                <div key={row.id}
-                  className="grid grid-cols-4"
+            {/* ── White info section ── */}
+            <div style={{ backgroundColor: '#ffffff', borderBottom: '2px solid #B71C1C' }}>
+              {(
+                [
+                  { label: 'Class', value: selectedClass || '—' },
+                  { label: 'Day',   value: selectedDay },
+                  {
+                    label: 'Date',
+                    value: selectedDate
+                      ? format(new Date(selectedDate + 'T00:00:00'), 'dd MMM yyyy')
+                      : '—',
+                  },
+                ] as const
+              ).map((item, idx) => (
+                <div
+                  key={item.label}
                   style={{
-                    background: i % 2 === 0 ? '#ffffff' : '#fff5f5',
-                    borderBottom: i === rows.length - 1 ? 'none' : '1px solid #fee2e2',
-                  }}>
-                  <div className="py-3.5 px-2 text-center font-black text-base flex items-center justify-center"
-                    style={{ color: '#C62828', borderRight: '1px solid #fee2e2' }}>
-                    {i + 1}
-                  </div>
-                  <div className="py-3.5 px-3 flex items-center font-semibold text-sm leading-snug"
-                    style={{ color: '#1f2937', borderRight: '1px solid #fee2e2' }}>
-                    {(() => { const s = slots.find(sl => sl.id === row.slotId); return s ? formatSlot(s) : '—'; })()}
-                  </div>
-                  <div className="py-3.5 px-3 flex items-center font-bold text-sm leading-snug"
-                    style={{ color: '#111827', borderRight: '1px solid #fee2e2' }}>
-                    {row.subject || '—'}
-                  </div>
-                  <div className="py-3.5 px-3 flex items-center font-medium text-sm leading-snug"
-                    style={{ color: '#374151' }}>
-                    {row.faculty || '—'}
-                  </div>
+                    display: 'flex',
+                    alignItems: 'center',
+                    padding: '9px 20px',
+                    borderBottom: idx < 2 ? '1px solid #f3f4f6' : 'none',
+                  }}
+                >
+                  <span style={{ fontWeight: 700, textTransform: 'uppercase', letterSpacing: '0.07em', fontSize: '11px', color: '#9ca3af', width: '52px', textAlign: 'right', flexShrink: 0 }}>
+                    {item.label}
+                  </span>
+                  <span style={{ fontWeight: 700, fontSize: '13px', color: '#d1d5db', margin: '0 10px', flexShrink: 0 }}>:</span>
+                  <span style={{ fontWeight: 700, fontSize: '14px', color: '#111827', flex: 1 }}>
+                    {item.value}
+                  </span>
                 </div>
               ))}
             </div>
 
-            {/* Footer */}
-            <div className="py-2.5 px-4 text-center text-white font-bold uppercase tracking-widest"
-              style={{ background: '#7B0000', fontSize: '9px', letterSpacing: '0.1em' }}>
+            {/* ── Table ── */}
+            <div style={{ backgroundColor: '#ffffff', padding: '14px 14px 0 14px' }}>
+              <div style={{ borderRadius: '10px', overflow: 'hidden', border: '1px solid #e5e7eb' }}>
+
+                {/* Table header */}
+                <div style={{
+                  display: 'grid',
+                  gridTemplateColumns: '10% 20% 35% 35%',
+                  backgroundColor: '#B71C1C',
+                  color: '#ffffff',
+                  fontWeight: 900,
+                  textTransform: 'uppercase',
+                  letterSpacing: '0.08em',
+                  fontSize: '11px',
+                }}>
+                  <div style={{ textAlign: 'center', padding: '11px 4px', borderRight: '1px solid rgba(255,255,255,0.22)' }}>Period</div>
+                  <div style={{ textAlign: 'center', padding: '11px 6px', borderRight: '1px solid rgba(255,255,255,0.22)' }}>Time</div>
+                  <div style={{ textAlign: 'left',   padding: '11px 10px', borderRight: '1px solid rgba(255,255,255,0.22)' }}>Subject</div>
+                  <div style={{ textAlign: 'left',   padding: '11px 10px' }}>Faculty</div>
+                </div>
+
+                {/* Table rows */}
+                {rows.length === 0 ? (
+                  <div style={{ padding: '40px 16px', textAlign: 'center', fontWeight: 600, fontSize: '13px', color: '#9ca3af' }}>
+                    No rows yet — add rows above
+                  </div>
+                ) : rows.map((row, i) => {
+                  const slot = slots.find(sl => sl.id === row.slotId);
+                  return (
+                    <div
+                      key={row.id}
+                      style={{
+                        display: 'grid',
+                        gridTemplateColumns: '10% 20% 35% 35%',
+                        backgroundColor: '#ffffff',
+                        borderTop: i === 0 ? 'none' : '1px solid #e5e7eb',
+                      }}
+                    >
+                      {/* Period */}
+                      <div style={{ textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 900, fontSize: '16px', color: '#B71C1C', borderRight: '1px solid #e5e7eb', padding: '13px 4px' }}>
+                        {slot ? slot.period : i + 1}
+                      </div>
+                      {/* Time */}
+                      <div style={{ textAlign: 'center', display: 'flex', alignItems: 'center', justifyContent: 'center', fontWeight: 600, fontSize: '12px', color: '#374151', borderRight: '1px solid #e5e7eb', padding: '13px 6px', lineHeight: '1.35' }}>
+                        {slot ? formatSlot(slot) : '—'}
+                      </div>
+                      {/* Subject */}
+                      <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', fontWeight: 700, fontSize: '14px', color: '#111827', borderRight: '1px solid #e5e7eb', padding: '13px 10px' }}>
+                        {row.subject || '—'}
+                      </div>
+                      {/* Faculty */}
+                      <div style={{ textAlign: 'left', display: 'flex', alignItems: 'center', fontWeight: 500, fontSize: '13px', color: '#374151', padding: '13px 10px' }}>
+                        {row.faculty || '—'}
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* ── Footer ── */}
+            <div style={{ backgroundColor: '#7B0000', color: '#ffffff', textAlign: 'center', fontWeight: 700, textTransform: 'uppercase', fontSize: '9px', letterSpacing: '0.10em', padding: '9px 16px', marginTop: '14px' }}>
               ANCHAL &nbsp;|&nbsp; PUNALUR &nbsp;|&nbsp; KOTTARAKKARA &nbsp;|&nbsp; YEROOR
             </div>
           </div>
