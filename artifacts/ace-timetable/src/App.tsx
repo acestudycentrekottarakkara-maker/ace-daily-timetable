@@ -3,25 +3,27 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from '@/components/ui/toaster';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import {
-  CalendarDays, GraduationCap, BookOpen, Users, Settings2,
+  CalendarDays, Clock, GraduationCap, BookOpen, Users, Settings2,
 } from 'lucide-react';
 
 import { DataProvider } from '@/context/DataContext';
 import TimetableApp from '@/pages/TimetableApp';
+import ManageTimeSlotsPage from '@/pages/ManageTimeSlotsPage';
 import ManageClassesPage from '@/pages/ManageClassesPage';
 import ManageDataPage from '@/pages/ManageDataPage';
 import aceLogo from '@assets/0_131489_1784188542472.jpg';
 
 const queryClient = new QueryClient();
 
-type Tab = 'timetable' | 'classes' | 'subjects' | 'faculty' | 'settings';
+type Tab = 'timetable' | 'slots' | 'classes' | 'subjects' | 'faculty' | 'settings';
 
 const NAV: { id: Tab; label: string; Icon: React.FC<{ className?: string }> }[] = [
-  { id: 'timetable', label: 'Timetable',  Icon: CalendarDays   },
-  { id: 'classes',   label: 'Classes',    Icon: GraduationCap  },
-  { id: 'subjects',  label: 'Subjects',   Icon: BookOpen       },
-  { id: 'faculty',   label: 'Faculty',    Icon: Users          },
-  { id: 'settings',  label: 'Settings',   Icon: Settings2      },
+  { id: 'timetable', label: 'Timetable', Icon: CalendarDays  },
+  { id: 'slots',     label: 'Slots',     Icon: Clock         },
+  { id: 'classes',   label: 'Classes',   Icon: GraduationCap },
+  { id: 'subjects',  label: 'Subjects',  Icon: BookOpen      },
+  { id: 'faculty',   label: 'Faculty',   Icon: Users         },
+  { id: 'settings',  label: 'Settings',  Icon: Settings2     },
 ];
 
 function Shell() {
@@ -82,6 +84,7 @@ function Shell() {
 
       {/* ── Page content ─────────────────────────────────────────────────── */}
       {activeTab === 'timetable' && <TimetableApp />}
+      {activeTab === 'slots'     && <ManageTimeSlotsPage />}
       {activeTab === 'classes'   && <ManageClassesPage />}
       {activeTab === 'subjects'  && <ManageDataPage section="subjects" />}
       {activeTab === 'faculty'   && <ManageDataPage section="faculty" />}

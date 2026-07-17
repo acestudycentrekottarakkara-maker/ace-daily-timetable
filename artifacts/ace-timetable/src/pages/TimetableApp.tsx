@@ -6,7 +6,7 @@ import aceLogo from '@assets/0_131489_1784188542472.jpg';
 import { motion, AnimatePresence } from 'framer-motion';
 import { v4 as uuidv4 } from 'uuid';
 
-import { useData } from '@/context/DataContext';
+import { useData, formatSlot } from '@/context/DataContext';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
@@ -162,7 +162,7 @@ function QuickAddDialog({ open, onClose, onConfirm }: QuickAddDialogProps) {
 
 export default function TimetableApp() {
   const { toast } = useToast();
-  const { classes, subjects, addSubject, faculty, rows, addRow, updateRow, removeRow } = useData();
+  const { slots, classes, subjects, addSubject, faculty, rows, addRow, updateRow, removeRow } = useData();
 
   const today = new Date();
   const todayName = format(today, 'EEEE');
@@ -377,17 +377,34 @@ export default function TimetableApp() {
                     <div className="flex flex-col sm:flex-row gap-3 p-4 bg-muted/50 rounded-xl border border-border hover:border-primary/40 transition-colors">
                       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 flex-1">
 
-                        {/* Time */}
+                        {/* Period */}
                         <div className="space-y-1.5">
                           <label className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">
-                            Time
+                            Period
                           </label>
-                          <Input
-                            placeholder="e.g. 9:00 AM – 10:00 AM"
-                            value={row.time}
-                            onChange={e => updateRow(row.id, 'time', e.target.value)}
-                            className="bg-white border-muted-foreground/20 focus-visible:ring-primary"
-                          />
+                          <Select
+                            value={row.slotId}
+                            onValueChange={val => updateRow(row.id, 'slotId', val)}
+                          >
+                            <SelectTrigger className="bg-white border-muted-foreground/20 focus:ring-primary h-10">
+                              <SelectValue placeholder="Select period…" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {slots.length === 0 ? (
+                                <SelectItem value="__empty__" disabled>
+                                  No slots — add in Time Slots tab
+                                </SelectItem>
+                              ) : (
+                                [...slots]
+                                  .sort((a, b) => a.period - b.period)
+                                  .map(slot => (
+                                    <SelectItem key={slot.id} value={slot.id}>
+                                      Period {slot.period} — {formatSlot(slot)}
+                                    </SelectItem>
+                                  ))
+                              )}
+                            </SelectContent>
+                          </Select>
                         </div>
 
                         {/* Subject */}
@@ -550,7 +567,7 @@ export default function TimetableApp() {
                   </div>
                   <div className="py-3.5 px-3 flex items-center font-semibold text-sm leading-snug"
                     style={{ color: '#1f2937', borderRight: '1px solid #fee2e2' }}>
-                    {row.time || '—'}
+                    {(() => { const s = slots.find(sl => sl.id === row.slotId); return s ? formatSlot(s) : '—'; })()}
                   </div>
                   <div className="py-3.5 px-3 flex items-center font-bold text-sm leading-snug"
                     style={{ color: '#111827', borderRight: '1px solid #fee2e2' }}>
