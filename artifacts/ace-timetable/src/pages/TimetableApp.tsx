@@ -228,20 +228,28 @@ export default function TimetableApp() {
       const TARGET_W = 1080;
       const TARGET_H = 1350;
 
-      // Scale factor so the capture is exactly 1080 px wide
-      const scale = TARGET_W / posterRef.current.offsetWidth;
+      const naturalW = posterRef.current.offsetWidth;
+      const naturalH = posterRef.current.offsetHeight;
 
-      // onclone: before html2canvas parses the cloned DOM, walk every element
-      // and copy its browser-resolved computed colour values as inline styles.
-      // Chrome resolves oklch / oklab / color-mix to rgb() in getComputedStyle,
-      // so html2canvas always sees plain rgb() strings it can parse.
+      // Compute a scale that fits the poster inside 1080×1350 without cropping.
+      // Primary: scale to full 1080 px width.
+      // Fallback: if that makes the height exceed 1350 px, scale to fit height
+      // instead and let white margins appear on the sides.
+      const scaleByW = TARGET_W / naturalW;
+      const scale    = naturalH * scaleByW > TARGET_H
+        ? TARGET_H / naturalH
+        : scaleByW;
+
+      // onclone: resolve any oklch / color-mix browser values to plain rgb()
+      // before html2canvas parses the cloned DOM.
       const onclone = (_doc: Document, clonedEl: HTMLElement) => {
         const orig = posterRef.current!;
-        const origEls = [orig, ...Array.from(orig.querySelectorAll('*'))] as HTMLElement[];
-        const cloneEls = [clonedEl, ...Array.from(clonedEl.querySelectorAll('*'))] as HTMLElement[];
+        const origEls  = [orig,      ...Array.from(orig.querySelectorAll('*'))]      as HTMLElement[];
+        const cloneEls = [clonedEl,  ...Array.from(clonedEl.querySelectorAll('*'))]  as HTMLElement[];
         const COLOR_PROPS = [
           'color', 'background-color',
-          'border-top-color', 'border-right-color', 'border-bottom-color', 'border-left-color',
+          'border-top-color', 'border-right-color',
+          'border-bottom-color', 'border-left-color',
           'outline-color', 'text-decoration-color', 'box-shadow',
         ] as const;
         origEls.forEach((el, i) => {
@@ -255,42 +263,53 @@ export default function TimetableApp() {
         });
       };
 
+      // Capture the poster at the chosen scale.
+      // captured.width  = naturalW * scale  (≤ 1080)
+      // captured.height = naturalH * scale  (≤ 1350)
       const captured = await html2canvas(posterRef.current, {
         scale,
         useCORS: true,
         backgroundColor: '#ffffff',
         logging: false,
         onclone,
+        // Explicitly tell html2canvas the element's full scroll dimensions so it
+        // never clips to the visible viewport height.
+        width:  naturalW,
+        height: naturalH,
+        windowWidth:  naturalW,
+        windowHeight: naturalH,
       });
 
-      // Compose final 1080×1350 canvas (white background, poster centred top)
+      // Place the captured image centered on a 1080×1350 white canvas.
+      // Draw at its actual pixel dimensions — no stretching.
       const final = document.createElement('canvas');
-      final.width = TARGET_W;
+      final.width  = TARGET_W;
       final.height = TARGET_H;
       const ctx = final.getContext('2d')!;
       ctx.fillStyle = '#ffffff';
       ctx.fillRect(0, 0, TARGET_W, TARGET_H);
 
-      // Draw captured poster — centred horizontally, anchored to top
-      const drawH = Math.min(captured.height, TARGET_H);
-      const offsetY = Math.max(0, Math.floor((TARGET_H - drawH) / 2));
-      ctx.drawImage(captured, 0, 0, TARGET_W, drawH, 0, offsetY, TARGET_W, drawH);
+      const drawW   = captured.width;
+      const drawH   = captured.height;
+      const offsetX = Math.floor((TARGET_W - drawW) / 2);
+      const offsetY = Math.floor((TARGET_H - drawH) / 2);
+      ctx.drawImage(captured, offsetX, offsetY);
 
-      // Trigger download
-      const dateStr = selectedDate || new Date().toISOString().slice(0, 10);
+      // Export at maximum quality
+      const dateStr  = selectedDate || new Date().toISOString().slice(0, 10);
       const filename = `ACE-Daily-Timetable-${dateStr}.jpg`;
       final.toBlob(
         blob => {
           if (!blob) return;
           const url = URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
+          const a   = document.createElement('a');
+          a.href     = url;
           a.download = filename;
           a.click();
           URL.revokeObjectURL(url);
         },
         'image/jpeg',
-        0.95,
+        1.0,
       );
     } catch (err) {
       const message = err instanceof Error ? err.message : String(err);
